@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3 uid="uid://pl70kbeimsej"]
+
+[ext_resource type="Script" uid="uid://68wbk6u2h2f2" path="res://chain_3_0.gd" id="1_advdi"]
+[ext_resource type="Texture2D" uid="uid://cixaav1w26scx" path="res://Player/Chain/chain2.png" id="2_yepif"]
+
+[node name="Chain3_0" type="Node2D"]
+script = ExtResource("1_advdi")
+max_chain_length = 15.0
+constrain_iterations = 1
+
+[node name="Line2D" type="Line2D" parent="."]
+texture_repeat = 2
+width = 2.0
+texture = ExtResource("2_yepif")
+texture_mode = 1

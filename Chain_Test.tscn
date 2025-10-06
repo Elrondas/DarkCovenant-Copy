@@ -1,0 +1,16 @@
+[gd_scene load_steps=3 format=3 uid="uid://csjy1htln81l6"]
+
+[ext_resource type="Script" uid="uid://cq4byvn48tmmc" path="res://Chain_Test.gd" id="1_u6bcm"]
+[ext_resource type="Texture2D" uid="uid://cixaav1w26scx" path="res://Player/Chain/chain2.png" id="2_f2g1w"]
+
+[node name="Node2D" type="Line2D"]
+texture_repeat = 2
+closed = true
+texture = ExtResource("2_f2g1w")
+texture_mode = 1
+script = ExtResource("1_u6bcm")
+
+[node name="Line2D" type="Line2D" parent="."]
+texture = ExtResource("2_f2g1w")
+texture_mode = 1
+antialiased = true
