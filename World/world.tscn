@@ -1,0 +1,115 @@
+[gd_scene load_steps=16 format=3 uid="uid://coodqll32cr86"]
+
+[ext_resource type="Script" uid="uid://dd600wtn13ok6" path="res://World/world1.gd" id="1_sxfud"]
+[ext_resource type="PackedScene" uid="uid://wob0x5epx5f1" path="res://UI/ui.tscn" id="5_o83px"]
+[ext_resource type="PackedScene" uid="uid://krrx8d6itfqq" path="res://World/level1.tscn" id="8_f5u2b"]
+[ext_resource type="Script" uid="uid://buxg2jtm7tkvk" path="res://addons/phantom_camera/scripts/phantom_camera/phantom_camera_2d.gd" id="8_sg2ry"]
+[ext_resource type="Script" uid="uid://uq03jbmj6jot" path="res://World/camera_manager.gd" id="9_brgl1"]
+[ext_resource type="PackedScene" uid="uid://f2msre3252ah" path="res://UI/PauseMenu/pause_menu.tscn" id="9_kh5ot"]
+[ext_resource type="Script" uid="uid://cumxtpuoo3ati" path="res://addons/phantom_camera/scripts/phantom_camera_host/phantom_camera_host.gd" id="9_n8xfd"]
+[ext_resource type="PackedScene" uid="uid://dqa3nofsornad" path="res://UI/PauseMenu/game_over_screen.tscn" id="10_nc0od"]
+[ext_resource type="PackedScene" uid="uid://2b7n55pn1x6v" path="res://World/rain.tscn" id="20_hcc4s"]
+[ext_resource type="Script" uid="uid://cvc2j7roxblq6" path="res://addons/phantom_camera/scripts/resources/tween_resource.gd" id="23_hh5wv"]
+
+[sub_resource type="Resource" id="Resource_adsee"]
+script = ExtResource("23_hh5wv")
+duration = 1.0
+transition = 0
+ease = 2
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_owmsp"]
+size = Vector2(4, 303)
+
+[sub_resource type="Resource" id="Resource_xw4qd"]
+script = ExtResource("23_hh5wv")
+duration = 1.0
+transition = 0
+ease = 2
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_l734y"]
+size = Vector2(160, 8)
+
+[sub_resource type="Resource" id="Resource_kcehg"]
+script = ExtResource("23_hh5wv")
+duration = 1.0
+transition = 0
+ease = 2
+
+[node name="World" type="Node2D"]
+script = ExtResource("1_sxfud")
+
+[node name="UI" parent="." instance=ExtResource("5_o83px")]
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(320, 140)
+limit_left = 0
+limit_bottom = 320
+
+[node name="PhantomCameraHost" type="Node" parent="Camera2D"]
+process_priority = 300
+process_physics_priority = 300
+script = ExtResource("9_n8xfd")
+
+[node name="PhantomCamera2D" type="Node2D" parent="."]
+top_level = true
+position = Vector2(320, 140)
+script = ExtResource("8_sg2ry")
+follow_mode = 2
+snap_to_pixel = true
+tween_resource = SubResource("Resource_adsee")
+tween_on_load = false
+inactive_update_mode = 1
+draw_limits = true
+limit_left = 0
+limit_bottom = 320
+
+[node name="Rain" parent="PhantomCamera2D" instance=ExtResource("20_hcc4s")]
+position = Vector2(182, -187)
+emitting = false
+
+[node name="CameraManager" type="Node" parent="." node_paths=PackedStringArray("level_camera", "boss_camera", "underground_camera")]
+script = ExtResource("9_brgl1")
+level_camera = NodePath("../PhantomCamera2D")
+boss_camera = NodePath("Area2D/Zone1-0/PhantomCamera2D")
+underground_camera = NodePath("Area2D/Zone1-2/PhantomCamera2D")
+
+[node name="Area2D" type="Area2D" parent="CameraManager"]
+collision_layer = 0
+collision_mask = 2
+
+[node name="Zone1-0" type="CollisionShape2D" parent="CameraManager/Area2D"]
+position = Vector2(907, 124)
+shape = SubResource("RectangleShape2D_owmsp")
+
+[node name="PhantomCamera2D" type="Node2D" parent="CameraManager/Area2D/Zone1-0"]
+position = Vector2(309, 4)
+script = ExtResource("8_sg2ry")
+tween_resource = SubResource("Resource_xw4qd")
+draw_limits = true
+
+[node name="Zone1-2" type="CollisionShape2D" parent="CameraManager/Area2D"]
+position = Vector2(592, 314)
+shape = SubResource("RectangleShape2D_l734y")
+
+[node name="PhantomCamera2D" type="Node2D" parent="CameraManager/Area2D/Zone1-2"]
+top_level = true
+position = Vector2(36, 243)
+script = ExtResource("8_sg2ry")
+follow_mode = 1
+tween_resource = SubResource("Resource_kcehg")
+tween_on_load = false
+draw_limits = true
+
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+
+[node name="PauseMenu" parent="CanvasLayer" instance=ExtResource("9_kh5ot")]
+
+[node name="GameOverScreen" parent="CanvasLayer" instance=ExtResource("10_nc0od")]
+
+[node name="Level" type="Node2D" parent="."]
+
+[node name="Level_1" parent="Level" instance=ExtResource("8_f5u2b")]
+
+[connection signal="body_entered" from="CameraManager/Area2D" to="CameraManager" method="_on_area_2d_body_entered"]
+
+[editable path="Level/Level_1"]

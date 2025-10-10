@@ -40,6 +40,11 @@ func _ready():
 	
 	start_flutter()
 
+
+func _physics_process(delta: float) -> void:
+	pass
+
+
 func _process(delta):
 	if not player:
 		return
@@ -91,7 +96,7 @@ func start_follow():
 	is_following = true
 	is_fluttering = false
 	
-	set_glow(true)
+	#set_glow(true)
 	#animation_player.play("idle") # Reproduce la animación de inactividad
 	follow_tween_step()
 
@@ -120,7 +125,7 @@ func start_flutter():
 	is_following = false
 	is_fluttering = true
 	
-	set_glow(false)
+	#set_glow(false)
 	#animation_player.play("flutter") # Reproduce la animación de revoloteo
 	flutter_tween_step()
 

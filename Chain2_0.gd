@@ -1,109 +1,151 @@
 extends Node2D
 
+@export var ropeLength: float = 20
+@export var constrain: float = 5.5  # distance between points
+@export var gravity: Vector2 = Vector2(0, 980)  # Match game gravity
+@export var dampening: float = 0.98  # Slight damping for stability
+@export var startPin: bool = true
+@export var endPin: bool = true
+@export var iterations: int = 3  # Constraint solve iterations
 
-@export var ropeLength : float = 20
-@export var constrain : float = 5.5	# distance between points
-@export var gravity : Vector2 = Vector2(0,10)
-@export var dampening : float = 1
-@export var startPin : bool = true
-@export var endPin : bool = true
+@onready var line2D = $Line2D
 
-@onready var line2D: = $Line2D
-
-@onready var pos: PackedVector2Array
-@onready var posPrev: PackedVector2Array
+var pos: PackedVector2Array
+var posPrev: PackedVector2Array
 var pointCount: int
-var velocity : Vector2
-#func _ready()->void:
-	#pointCount = get_pointCount(ropeLength)
-	#resize_arrays()
-	#init_position()
 
-func get_pointCount(distance: float)->int:
-	return int(ceil(distance / constrain))
+var start_point: Node2D  # Reference to HookStart
+var end_point: Node2D    # Reference to hook point
+var is_active: bool = false
 
-func resize_arrays():
+func init(start: Node2D, end: Node2D, line: Line2D) -> void:
+	start_point = start
+	end_point = end
+	line2D = line
+	
+	# Calculate rope length and point count
+	var distance = start.global_position.distance_to(end.global_position)
+	ropeLength = distance
+	pointCount = get_pointCount(ropeLength)
+	
+	# Setup arrays
+	resize_arrays()
+	init_position()
+	
+	is_active = true
+
+func activate() -> void:
+	is_active = true
+
+func deactivate() -> void:
+	is_active = false
+
+func get_pointCount(distance: float) -> int:
+	return max(2, int(ceil(distance / constrain)))  # Minimum 2 points
+
+func resize_arrays() -> void:
 	pos.resize(pointCount)
 	posPrev.resize(pointCount)
 
-func init_position()->void:
-	for i in range(pointCount):
-		pos[i] = position + Vector2(constrain *i, 0)
-		posPrev[i] = position + Vector2(constrain *i, 0)
-	position = to_local(Vector2.ZERO)
-
-
-func active(delta) -> void:
-	#update_points(delta)
-	#update_constrain()
-	return
-
-func _process(delta)->void:
-	#pointCount = get_pointCount(ropeLength)
-	#update_last_point(delta)
-	update_points(delta)
-	#update_constrain()
+func init_position() -> void:
+	# Initialize chain from start to end in a straight line
+	var start_pos = start_point.global_position
+	var end_pos = end_point.global_position
 	
-	update_constrain()	#Repeat to get tighter rope
-	#update_constrain()
-	#update_constrain()
-	#update_constrain()
-	#update_constrain()
-	#update_constrain()
-	#update_constrain()
-	#update_constrain()
-	#update_constrain()
-	
-	# Send positions to Line2D for drawing
-	line2D.points = pos
-
-func set_start(p:Vector2)->void:
-	pos[0] = to_local(p)
-	posPrev[0] = to_local(p)
-
-func set_last(p:Vector2)->void:
-	pos[pointCount-1] = p
-	posPrev[pointCount-1] = p
-
-func update_points(delta)->void:
-	for i in range (pointCount):
-		# not first and last || first if not pinned || last if not pinned
-			if (i!=0 && i!=pointCount-1) || (i==0 && !startPin) || (i==pointCount-1 && !endPin):
-				velocity = (pos[i]-posPrev[i]) * dampening
-				posPrev[i] = pos[i]
-				pos[i] += velocity + (gravity * delta)
-
-
-func update_last_point(delta):
-	var i = pointCount-1
-	velocity = (pos[i]-posPrev[i]) * dampening
-	posPrev[i] = pos[i]
-	pos[i] += velocity + (gravity * delta)
-
-
-func update_constrain()->void:
 	for i in range(pointCount):
-		if i == pointCount-1:
-			return
-		var distance = pos[i].distance_to(pos[i+1])
-		var difference = constrain - distance
-		var percent = difference / distance
-		var vec2 = pos[i+1] - pos[i]
+		var t = float(i) / float(pointCount - 1)
+		var point_pos = start_pos.lerp(end_pos, t)
+		pos[i] = point_pos
+		posPrev[i] = point_pos
+
+func set_chain_length(new_length: float) -> void:
+	if new_length != ropeLength:
+		ropeLength = new_length
+		var new_point_count = get_pointCount(ropeLength)
 		
-		# if first point
+		if new_point_count != pointCount:
+			pointCount = new_point_count
+			resize_arrays()
+			init_position()
+
+# CRITICAL: Use _physics_process for smooth physics
+func _physics_process(delta: float) -> void:
+	if not is_active:
+		return
+	
+	# Update pinned points to follow their anchors
+	update_pinned_points()
+	
+	# Simulate physics
+	update_points(delta)
+	
+	# Solve constraints multiple times for stability
+	for i in range(iterations):
+		update_constrain()
+	
+	# Update visual representation
+	update_line2d()
+
+func update_pinned_points() -> void:
+	if startPin and start_point:
+		pos[0] = start_point.global_position
+		posPrev[0] = start_point.global_position
+	
+	if endPin and end_point:
+		pos[pointCount - 1] = end_point.global_position
+		posPrev[pointCount - 1] = end_point.global_position
+
+func update_points(delta: float) -> void:
+	for i in range(pointCount):
+		# Skip pinned points
+		if (i == 0 and startPin) or (i == pointCount - 1 and endPin):
+			continue
+		
+		# Verlet integration
+		var velocity = (pos[i] - posPrev[i]) * dampening
+		posPrev[i] = pos[i]
+		pos[i] += velocity + (gravity * delta * delta)
+
+func update_constrain() -> void:
+	for i in range(pointCount - 1):
+		var distance = pos[i].distance_to(pos[i + 1])
+		var difference = constrain - distance
+		
+		if abs(difference) < 0.01:  # Skip if close enough
+			continue
+		
+		var percent = difference / distance
+		var offset = (pos[i + 1] - pos[i]) * percent
+		
+		# First point
 		if i == 0:
 			if startPin:
-				pos[i+1] += vec2 * percent
+				pos[i + 1] += offset
 			else:
-				pos[i] -= vec2 * (percent/2)
-				pos[i+1] += vec2 * (percent/2)
-		# if last point, skip because no more points after it
-		elif i == pointCount-1:
-			pass
-		# all the rest
+				pos[i] -= offset * 0.5
+				pos[i + 1] += offset * 0.5
+		# Last point
+		elif i == pointCount - 2:
+			if endPin:
+				pos[i] -= offset
+			else:
+				pos[i] -= offset * 0.5
+				pos[i + 1] += offset * 0.5
+		# Middle points
 		else:
-			if i+1 == pointCount-1 && endPin:
-				pos[i] -= vec2 * percent
-			else:
-				pos[i] -= vec2 * (percent/2)
-				pos[i+1] += vec2 * (percent/2)
+			pos[i] -= offset * 0.5
+			pos[i + 1] += offset * 0.5
+
+func update_line2d() -> void:
+	if line2D:
+		# Convert global positions to local for Line2D
+		var local_points = PackedVector2Array()
+		local_points.resize(pointCount)
+		
+		for i in range(pointCount):
+			local_points[i] = to_local(pos[i])
+		
+		line2D.points = local_points
+
+func get_chain_points() -> PackedVector2Array:
+	return pos
