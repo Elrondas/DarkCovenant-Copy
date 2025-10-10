@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://uainydl88t1k"
+path="res://.godot/imported/Movement - Dash 010.wav-c449d5c61b47c4494081e42f712a020b.sample"
+
+[deps]
+
+source_file="res://SFX/Robert/Movement - Dash 010.wav"
+dest_files=["res://.godot/imported/Movement - Dash 010.wav-c449d5c61b47c4494081e42f712a020b.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=0

@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://cjaes7c1d170s"
+path="res://.godot/imported/Melee - Special 009.wav-8253f036f4d95b742a944d58f19d007c.sample"
+
+[deps]
+
+source_file="res://SFX/Robert/Melee - Special 009.wav"
+dest_files=["res://.godot/imported/Melee - Special 009.wav-8253f036f4d95b742a944d58f19d007c.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=0

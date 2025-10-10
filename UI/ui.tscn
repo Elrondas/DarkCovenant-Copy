@@ -1,0 +1,18 @@
+[gd_scene load_steps=4 format=3 uid="uid://wob0x5epx5f1"]
+
+[ext_resource type="Texture2D" uid="uid://cf27glwx2d2qy" path="res://UI/LifeSkullemptyv1.png" id="1_e6gg6"]
+[ext_resource type="Texture2D" uid="uid://bkjjiph7ueo81" path="res://UI/LifeSkullrellenov1.png" id="2_hat8c"]
+[ext_resource type="Script" uid="uid://d0cywbjmy1n3" path="res://UI/HealthBar.gd" id="3_de8od"]
+
+[node name="UI" type="CanvasLayer"]
+
+[node name="TextureProgressBar" type="TextureProgressBar" parent="."]
+texture_filter = 1
+offset_left = -25.0
+offset_right = 55.0
+offset_bottom = 176.0
+value = 100.0
+fill_mode = 3
+texture_under = ExtResource("1_e6gg6")
+texture_progress = ExtResource("2_hat8c")
+script = ExtResource("3_de8od")
