@@ -1,0 +1,88 @@
+[gd_scene load_steps=14 format=3 uid="uid://0bag54pjtut"]
+
+[ext_resource type="Script" uid="uid://vgj730mydufx" path="res://World/NPCS/npc.gd" id="1_fgchr"]
+[ext_resource type="Texture2D" uid="uid://csnwp15xdodpq" path="res://World/NPCS/vampiressIdle-Sheet.png" id="2_m2l53"]
+[ext_resource type="PackedScene" uid="uid://cjwl2xgdt7kkm" path="res://Components/intereactable.tscn" id="3_c1o37"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_c1o37"]
+atlas = ExtResource("2_m2l53")
+region = Rect2(0, 0, 48, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_vw461"]
+atlas = ExtResource("2_m2l53")
+region = Rect2(48, 0, 48, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_4eoox"]
+atlas = ExtResource("2_m2l53")
+region = Rect2(96, 0, 48, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ns71v"]
+atlas = ExtResource("2_m2l53")
+region = Rect2(144, 0, 48, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ecnq2"]
+atlas = ExtResource("2_m2l53")
+region = Rect2(192, 0, 48, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_rak7r"]
+atlas = ExtResource("2_m2l53")
+region = Rect2(240, 0, 48, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ju2xt"]
+atlas = ExtResource("2_m2l53")
+region = Rect2(288, 0, 48, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_1uu4c"]
+atlas = ExtResource("2_m2l53")
+region = Rect2(336, 0, 48, 64)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_shb68"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_c1o37")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_vw461")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_4eoox")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ns71v")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ecnq2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_rak7r")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ju2xt")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_1uu4c")
+}],
+"loop": true,
+"name": &"Idle",
+"speed": 10.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_vw461"]
+size = Vector2(21.9994, 46.0044)
+
+[node name="NPC" type="Node2D"]
+script = ExtResource("1_fgchr")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+sprite_frames = SubResource("SpriteFrames_shb68")
+animation = &"Idle"
+autoplay = "Idle"
+frame_progress = 0.876528
+
+[node name="Interactable" parent="." instance=ExtResource("3_c1o37")]
+interactName = "Talk"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Interactable"]
+position = Vector2(-1.98748, 6.99747)
+shape = SubResource("RectangleShape2D_vw461")

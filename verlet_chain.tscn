@@ -1,0 +1,22 @@
+[gd_scene load_steps=3 format=3 uid="uid://ctd05llyisi0w"]
+
+[ext_resource type="Script" uid="uid://b0aw2khcr5yqc" path="res://verlet_chain.gd" id="1_1yyt4"]
+[ext_resource type="Texture2D" uid="uid://cixaav1w26scx" path="res://Player/Chain/chain2.png" id="2_1yyt4"]
+
+[node name="VerletChain" type="Line2D"]
+z_index = -150
+z_as_relative = false
+y_sort_enabled = true
+texture_repeat = 2
+texture = ExtResource("2_1yyt4")
+texture_mode = 1
+joint_mode = 2
+sharp_limit = 50.0
+round_precision = 15
+antialiased = true
+script = ExtResource("1_1yyt4")
+constrain = 15.0
+gravity = Vector2(0, 0)
+rigid_start_segments = 1
+rotate_start_sprite = true
+end_sprite_scale = Vector2(2, 2)

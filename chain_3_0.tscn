@@ -5,8 +5,8 @@
 
 [node name="Chain3_0" type="Node2D"]
 script = ExtResource("1_advdi")
-max_chain_length = 15.0
-constrain_iterations = 1
+ropeLength = 10.0
+dampening = 0.8
 
 [node name="Line2D" type="Line2D" parent="."]
 texture_repeat = 2

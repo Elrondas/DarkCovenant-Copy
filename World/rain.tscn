@@ -1,0 +1,30 @@
+[gd_scene load_steps=4 format=3 uid="uid://2b7n55pn1x6v"]
+
+[sub_resource type="Curve" id="Curve_rvvse"]
+_data = [Vector2(0, 0.22), 0.0, 0.0, 0, 0, Vector2(0.996587, 1), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="CurveTexture_ya3ta"]
+curve = SubResource("Curve_rvvse")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_1o3t0"]
+particle_flag_disable_z = true
+emission_shape = 3
+emission_box_extents = Vector3(600, 1, 1)
+angular_velocity_min = 20.0
+angular_velocity_max = 300.0
+gravity = Vector3(-50, 90, 0)
+scale_max = 4.0
+scale_curve = SubResource("CurveTexture_ya3ta")
+color = Color(0.96, 0, 0, 0.184314)
+
+[node name="Rain" type="GPUParticles2D"]
+amount = 200
+process_material = SubResource("ParticleProcessMaterial_1o3t0")
+lifetime = 4.0
+preprocess = 2.0
+speed_scale = 3.0
+randomness = 1.0
+fixed_fps = 60
+trail_enabled = true
+trail_lifetime = 0.05

@@ -1,156 +1,161 @@
 extends Node2D
 
-class_name VerletChain
+@export var ropeLength: float = 20
+@export var constrain: float = 5.5
+@export var gravity: Vector2 = Vector2(0, 980)
+@export var dampening: float = 0.97  # ← Slightly more damping for smoothness
+@export var startPin: bool = true
+@export var endPin: bool = true
+@export var iterations: int = 6  # ← Balanced iterations
 
-@export var max_chain_length: float = 400.0
-@export var segment_length: float = 1.5  # Smaller segments for smoother curves
-@export var gravity: Vector2 = Vector2(0, 500)
-@export var dampening: float = 0.98  # More dampening for smoother motion
-@export var constrain_iterations: int = 60  # More iterations for tighter constraints
+@onready var line2D = $Line2D
 
-var _follow_node: Node2D = null
-var _anchor_point: Node2D = null
-var _line_2d: Line2D = null
+var pos: PackedVector2Array
+var posPrev: PackedVector2Array
+var pointCount: int
 
-var points: PackedVector2Array
-var prev_points: PackedVector2Array
-var point_count: int
+var start_point: Node2D
+var end_point: Node2D
+var is_active: bool = false
 
-var is_active: bool = true
-var target_length: float
-var current_length: float
-
-func init(follow_node: Node2D, anchor_point: Node2D, line_2d: Line2D):
-	self._follow_node = follow_node
-	self._anchor_point = anchor_point
-	self._line_2d = line_2d
-
-	if not is_instance_valid(_follow_node) or not is_instance_valid(_anchor_point) or not is_instance_valid(_line_2d):
-		print("Error en Chain.init: uno o más nodos de referencia no son válidos.")
-		return
-
-	# Make Line2D ignore parent transforms so it stays in world space
-	_line_2d.top_level = true
-	_line_2d.global_position = Vector2.ZERO
-	_line_2d.global_rotation = 0
-
-	target_length = max_chain_length
-	current_length = target_length
+func init(start: Node2D, end: Node2D, line: Line2D) -> void:
+	start_point = start
+	end_point = end
+	line2D = line
 	
-	_init_chain()
-
-func _init_chain():
-	point_count = get_pointCount(target_length)
+	var distance = start.global_position.distance_to(end.global_position)
+	ropeLength = distance
+	pointCount = get_pointCount(ropeLength)
+	
 	resize_arrays()
 	init_position()
+	
+	is_active = true
+
+func activate() -> void:
+	is_active = true
+
+func deactivate() -> void:
+	is_active = false
 
 func get_pointCount(distance: float) -> int:
-	return max(2, int(ceil(distance / segment_length)))
+	return max(2, int(ceil(distance / constrain)))
 
-func resize_arrays():
-	points.resize(point_count)
-	prev_points.resize(point_count)
+func resize_arrays() -> void:
+	pos.resize(pointCount)
+	posPrev.resize(pointCount)
 
 func init_position() -> void:
-	var start_pos = _follow_node.global_position
-	var end_pos = _anchor_point.global_position
+	var start_pos = start_point.global_position
+	var end_pos = end_point.global_position
 	
-	for i in range(point_count):
-		var t = float(i) / (point_count - 1.0)
-		points[i] = start_pos.lerp(end_pos, t)
-		prev_points[i] = points[i]
-	
-	_line_2d.points = points
+	for i in range(pointCount):
+		var t = float(i) / float(pointCount - 1)
+		var point_pos = start_pos.lerp(end_pos, t)
+		pos[i] = point_pos
+		posPrev[i] = point_pos
 
-func set_chain_length(new_length: float):
-	target_length = clamp(new_length, 0.0, max_chain_length)
+func set_chain_length(new_length: float) -> void:
+	if abs(new_length - ropeLength) > 1.0:
+		ropeLength = new_length
+		var new_point_count = get_pointCount(ropeLength)
+		
+		if new_point_count != pointCount:
+			pointCount = new_point_count
+			resize_arrays()
+			init_position()
 
-func activate():
-	is_active = true
-	target_length = _follow_node.global_position.distance_to(_anchor_point.global_position)
-	_init_chain()
-
-func deactivate():
-	is_active = false
-	target_length = 0.0
-
-func _physics_process(delta):
-	if not is_active or not is_instance_valid(_follow_node) or not is_instance_valid(_anchor_point):
+# This is called manually by the hook state AFTER character moves
+func manual_physics_update(delta: float) -> void:
+	if not is_active:
 		return
 	
-	current_length = target_length
-
-	var old_point_count = point_count
-	var new_point_count = get_pointCount(current_length)
-
-	if new_point_count != old_point_count:
-		points.resize(new_point_count)
-		prev_points.resize(new_point_count)
-		point_count = new_point_count
-
-	if point_count < 2:
-		return
-
-	# Step 1: Completely lock both endpoints by syncing current and previous positions
-	var anchor_pos = _anchor_point.global_position
-	var follow_pos = _follow_node.global_position
+	# Lock anchor points to their exact positions
+	lock_anchor_points()
 	
-	points[point_count - 1] = anchor_pos
-	prev_points[point_count - 1] = anchor_pos
-	points[0] = follow_pos
-	prev_points[0] = follow_pos
-
-	# Step 2: Verlet Integration (skip first and last point - they're fixed)
-	for i in range(1, point_count - 1):
-		var temp = points[i]
-		var velocity = (points[i] - prev_points[i]) * dampening
-		points[i] += velocity + gravity * delta * delta
-		prev_points[i] = temp
+	# Simulate physics for middle points
+	update_points(delta)
 	
-	# Re-lock both endpoints immediately after integration
-	points[point_count - 1] = anchor_pos
-	prev_points[point_count - 1] = anchor_pos
-	points[0] = follow_pos
-	prev_points[0] = follow_pos
-
-	# Step 3: Apply distance constraints
-	var actual_segment_length = current_length / (point_count - 1.0)
+	# Solve constraints multiple times
+	for i in range(iterations):
+		update_constrain()
+		# Re-lock anchors after each constraint pass
+		lock_anchor_points()
 	
-	for _iteration in range(constrain_iterations):
-		# Re-pin the endpoints at the start of each constraint iteration
-		points[0] = _follow_node.global_position
-		points[point_count - 1] = _anchor_point.global_position
+	# Update visual
+	update_line2d()
+
+# Keep this for backward compatibility but make it call manual_physics_update
+func _physics_process(delta: float) -> void:
+	# This will be disabled by the hook state, but keeping it here
+	# in case chain is used elsewhere
+	manual_physics_update(delta)
+
+func lock_anchor_points() -> void:
+	"""Lock both anchor points to prevent ANY movement"""
+	if startPin and is_instance_valid(start_point):
+		var start_pos = start_point.global_position
+		pos[0] = start_pos
+		posPrev[0] = start_pos
+	
+	if endPin and is_instance_valid(end_point):
+		var end_pos = end_point.global_position
+		var last_idx = pointCount - 1
+		pos[last_idx] = end_pos
+		posPrev[last_idx] = end_pos
+
+func update_points(delta: float) -> void:
+	for i in range(pointCount):
+		# Skip anchor points completely
+		if (i == 0 and startPin) or (i == pointCount - 1 and endPin):
+			continue
 		
-		# Apply constraints to all segments
-		for j in range(point_count - 1):
-			var p1 = points[j]
-			var p2 = points[j + 1]
-			var distance = p1.distance_to(p2)
-			
-			if distance == 0:
-				continue
-			
-			var difference = (distance - actual_segment_length) / distance
-			var translate = (p1 - p2) * 0.5 * difference
-			
-			# Move both points towards each other (except the fixed endpoints)
-			if j > 0:  # Don't move the first point (follow node)
-				points[j] -= translate
-			if j < point_count - 2:  # Don't move the last point (anchor)
-				points[j + 1] += translate
-		
-		# Re-pin after each constraint pass to eliminate any accumulated error
-		points[0] = _follow_node.global_position
-		points[point_count - 1] = _anchor_point.global_position
-	
-	# Step 3: Final position fix (ensure endpoints are absolutely locked)
-	points[0] = _follow_node.global_position
-	points[point_count - 1] = _anchor_point.global_position
-	
-	# Also update prev_points to prevent velocity buildup on fixed points
-	prev_points[0] = points[0]
-	prev_points[point_count - 1] = points[point_count - 1]
+		# Verlet integration
+		var velocity = (pos[i] - posPrev[i]) * dampening
+		posPrev[i] = pos[i]
+		pos[i] += velocity + (gravity * delta * delta)
 
-	# Step 5: Update visual representation in global space
-	# Since Line2D is now top_level, we can use global coordinates directly
-	_line_2d.points = points
+func update_constrain() -> void:
+	for i in range(pointCount - 1):
+		var distance = pos[i].distance_to(pos[i + 1])
+		var difference = constrain - distance
+		
+		if abs(difference) < 0.01:
+			continue
+		
+		var percent = difference / distance
+		var offset = (pos[i + 1] - pos[i]) * percent
+		
+		# First segment
+		if i == 0:
+			if startPin:
+				# First point locked, move only second point
+				pos[i + 1] += offset
+			else:
+				pos[i] -= offset * 0.5
+				pos[i + 1] += offset * 0.5
+		# Last segment
+		elif i == pointCount - 2:
+			if endPin:
+				# Last point locked, move only second-to-last
+				pos[i] -= offset
+			else:
+				pos[i] -= offset * 0.5
+				pos[i + 1] += offset * 0.5
+		# Middle segments
+		else:
+			pos[i] -= offset * 0.5
+			pos[i + 1] += offset * 0.5
+
+func update_line2d() -> void:
+	if line2D:
+		var local_points = PackedVector2Array()
+		local_points.resize(pointCount)
+		
+		for i in range(pointCount):
+			local_points[i] = to_local(pos[i])
+		
+		line2D.points = local_points
+
+func get_chain_points() -> PackedVector2Array:
+	return pos

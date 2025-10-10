@@ -1,0 +1,152 @@
+[gd_scene load_steps=16 format=3 uid="uid://i178xloat18i"]
+
+[ext_resource type="Texture2D" uid="uid://uhb86h31ernv" path="res://Sprites/world1/v2/Hookpoint/Hookpoint1.png" id="1_da516"]
+[ext_resource type="Script" uid="uid://7ak3f026uxtr" path="res://World/hook_point.gd" id="1_dg88r"]
+[ext_resource type="Script" uid="uid://moe8gat40r23" path="res://World/hook_point_test.gd" id="1_dq2ri"]
+[ext_resource type="Script" uid="uid://bmkj0p50a48af" path="res://World/sprite_2d.gd" id="2_mxq66"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_8caqo"]
+size = Vector2(24, 24)
+
+[sub_resource type="Animation" id="Animation_k5oxm"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Sprite2D:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [0]
+}
+
+[sub_resource type="Animation" id="Animation_nxm2l"]
+resource_name = "hooked"
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Sprite2D:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [5]
+}
+
+[sub_resource type="Animation" id="Animation_mwsq3"]
+resource_name = "idle"
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Sprite2D:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [0]
+}
+
+[sub_resource type="Animation" id="Animation_obqjw"]
+resource_name = "selected"
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Sprite2D:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [2]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_hg6ba"]
+_data = {
+&"RESET": SubResource("Animation_k5oxm"),
+&"hooked": SubResource("Animation_nxm2l"),
+&"idle": SubResource("Animation_mwsq3"),
+&"selected": SubResource("Animation_obqjw")
+}
+
+[sub_resource type="Gradient" id="Gradient_lac3u"]
+interpolation_mode = 2
+colors = PackedColorArray(0.516393, 0.016435, 0.00911524, 1, 0.996512, 0.819659, 0.228938, 1)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_aqmni"]
+gradient = SubResource("Gradient_lac3u")
+
+[sub_resource type="Curve" id="Curve_m585k"]
+_limits = [-1.0, 1.0, 0.0, 1.0]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, -1), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="CurveTexture_5x2vu"]
+curve = SubResource("Curve_m585k")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_3nane"]
+particle_flag_disable_z = true
+gravity = Vector3(0, 50, 0)
+color = Color(0.842929, 0.0517813, 0.0294828, 1)
+color_ramp = SubResource("GradientTexture1D_aqmni")
+hue_variation_curve = SubResource("CurveTexture_5x2vu")
+turbulence_noise_scale = 1.0
+
+[node name="Node2D" type="Node2D" groups=["hook_point"]]
+script = ExtResource("1_dq2ri")
+
+[node name="ChainAnchor" type="Marker2D" parent="."]
+position = Vector2(0, 0.00256848)
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+position = Vector2(0, 1.90735e-06)
+texture = ExtResource("1_da516")
+offset = Vector2(0, -15)
+hframes = 6
+script = ExtResource("2_mxq66")
+
+[node name="DetectionArea" type="Area2D" parent="." groups=["hook_point"]]
+collision_layer = 8192
+collision_mask = 512
+monitoring = false
+script = ExtResource("1_dg88r")
+
+[node name="HookPointArea" type="CollisionShape2D" parent="DetectionArea"]
+position = Vector2(0, -12)
+shape = SubResource("RectangleShape2D_8caqo")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+libraries = {
+&"": SubResource("AnimationLibrary_hg6ba")
+}
+autoplay = "idle"
+
+[node name="Flames" type="GPUParticles2D" parent="."]
+visible = false
+position = Vector2(-2.44019, -15.965)
+amount = 2
+lifetime = 0.5
+speed_scale = 0.5
+fixed_fps = 60
+local_coords = true
+process_material = SubResource("ParticleProcessMaterial_3nane")
+
+[node name="Flames2" type="GPUParticles2D" parent="."]
+visible = false
+position = Vector2(2.43, -15.9269)
+amount = 2
+lifetime = 0.5
+speed_scale = 0.5
+fixed_fps = 60
+local_coords = true
+process_material = SubResource("ParticleProcessMaterial_3nane")
